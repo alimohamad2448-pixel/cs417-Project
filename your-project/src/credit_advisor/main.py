@@ -76,7 +76,7 @@ def get_choice(prompt: str, choices: dict[str, str], key: str) -> str:
 
                 elif key == "missed_payments":
 
-                    print("\nA missed payment is one of the biggest negative marks to your credit score, reputation and perceived risk.\n3A missed payment is any delinquent payment that is officially reported by a financial institution")
+                    print("\nA missed payment is one of the biggest negative marks to your credit score, reputation and perceived risk.\nA missed payment is any delinquent payment that is officially reported by a financial institution")
 
                 continue
 
@@ -189,7 +189,7 @@ def build_tree() -> QuestionNode:
 
     debt_type = QuestionNode(
         "debt_type",
-        "\nWhat type of loan/debt constitutes the most of your debt? Accounting for interest",
+        "\nWhat type of loan/debt best describes your situation?",
         "choice",
         choices={
             "1": "Auto loan",
@@ -208,7 +208,6 @@ def build_tree() -> QuestionNode:
         minimum=1,
         maximum=100000000,
     )
-
 
     credit_score.add_child("default", credit_history)
 
@@ -249,7 +248,6 @@ def build_tree() -> QuestionNode:
     return credit_score
 
 
-
 def traverse_tree(root: QuestionNode) -> dict[str, object]:
     responses: dict[str, object] = {}
     current_node = root
@@ -276,7 +274,6 @@ def traverse_tree(root: QuestionNode) -> dict[str, object]:
         responses["total_debt"] = 0
 
     return responses
-
 
 
 def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], list[str], dict[str, dict[str, int]]]:
@@ -470,24 +467,172 @@ def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], lis
     return scores, recommendations, impacts
 
 
+def generate_threshold_recommendations(scores: dict[str, int]) -> list[tuple[int, str]]:
+
+    threshold_recommendations = []
+
+    risk_level = scores["risk_level"]
+
+    borrowing_power = scores["borrowing_power"]
+
+    credit_reputation = scores["credit_reputation"]
+
+    credit_portfolio = scores["credit_portfolio"]
+
+    if risk_level >= 23:
+
+        threshold_recommendations.append(
+
+            (2, "Your risk level is very high. Focus on lowering major risk factors before applying for new credit.")
+
+        )
+
+    elif risk_level >= 14:
+
+        threshold_recommendations.append(
+
+            (1, "Your risk level needs work. Lowering utilization, debt, or negative payment history should be a priority.")
+
+        )
+
+    if borrowing_power <= -6:
+
+        threshold_recommendations.append(
+
+            (2, "Your borrowing power is very weak. Focus on reducing debt and improving your credit position before taking on new borrowing.")
+
+        )
+
+    elif borrowing_power <= 0:
+
+        threshold_recommendations.append(
+
+            (1, "Your borrowing power needs work. Reducing debt and strengthening your credit profile would help improve your options.")
+
+        )
+
+    if credit_reputation <= -4:
+
+        threshold_recommendations.append(
+
+            (2, "Your credit reputation is very weak. Focus on rebuilding trust through consistent on-time payments and avoiding negative marks.")
+
+        )
+
+    elif credit_reputation <= 2:
+
+        threshold_recommendations.append(
+
+            (1, "Your credit reputation needs work. Building positive payment history should be one of your main goals.")
+
+        )
+
+    if credit_portfolio == 0:
+
+        threshold_recommendations.append(
+
+            (2, "Your credit portfolio is very thin. Consider carefully building credit history with a starter or secured credit card.")
+
+        )
+
+    elif credit_portfolio <= 3:
+
+        threshold_recommendations.append(
+
+            (1, "Your credit portfolio needs work. Adding responsible credit history over time could strengthen your profile.")
+
+        )
+
+    if threshold_recommendations:
+
+        threshold_recommendations.sort(key=lambda item: item[0], reverse=True)
+
+        return threshold_recommendations
+
+    if 7 <= risk_level <= 13:
+
+        threshold_recommendations.append(
+
+            (0, "Your risk level is average. Keep monitoring utilization, debt, and payment habits so risk does not increase.")
+
+        )
+
+    if 1 <= borrowing_power <= 4:
+
+        threshold_recommendations.append(
+
+            (0, "Your borrowing power is average. You may have some options, but strengthening your profile could improve them.")
+
+        )
+
+    if 3 <= credit_reputation <= 8:
+
+        threshold_recommendations.append(
+
+            (0, "Your credit reputation is developing. Continue building positive history and avoiding missed payments.")
+
+        )
+
+    if 4 <= credit_portfolio <= 7:
+
+        threshold_recommendations.append(
+
+            (0, "Your credit portfolio is average. Continue maintaining accounts responsibly and avoid adding unnecessary debt.")
+
+        )
+
+    return threshold_recommendations
 
 
+def print_summary(responses: dict[str, object]) -> None:
+    print("\nSummary of stored answers:")
+    print("--------------------------")
 
-def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], list[str], dict[str, dict[str, int]]]:
+    for key, value in responses.items():
+        print(f"{key}: {value}")
 
-    scores = {
-        "risk_level": 0,
-        "borrowing_power": 0,
-        "credit_reputation": 0,
-        "credit_portfolio": 0,
-    }
 
-    impacts = {
-        "risk_level": {},
-        "borrowing_power": {},
-        "credit_reputation": {},
-        "credit_portfolio": {},
-    }
+def print_negative_impacts(impacts: dict[str, dict[str, int]]) -> None:
+    print("\nBiggest negative factors:")
+    print("-------------------------")
+
+    for category, question_impacts in impacts.items():
+
+        negative_items = []
+
+        for question_key, amount in question_impacts.items():
+
+            is_negative = (
+
+                (category == "risk_level" and amount > 0)
+
+                or (category != "risk_level" and amount < 0)
+
+            )
+
+            if is_negative:
+
+                negative_items.append((amount, question_key))
+
+        if category == "risk_level":
+
+            negative_items.sort(key=lambda item: item[0], reverse=True)
+
+        else:
+
+            negative_items.sort(key=lambda item: item[0])
+
+        print(f"\n{category}:")
+
+        if negative_items:
+
+            for amount, question_key in negative_items[:3]:
+
+                print(f"- {question_key}: {amount} impact")
+
+        else:
+
+            print("- No major negative factors.")
 
 
 def main() -> None:
@@ -498,6 +643,33 @@ def main() -> None:
 
     root = build_tree()
     responses = traverse_tree(root)
+    scores, recommendations, impacts = calculate_scores(responses)
+    threshold_recommendations = generate_threshold_recommendations(scores)
+
+    print_summary(responses)
+
+    print("\nScores:")
+    print("-------")
+    for key, value in scores.items():
+        print(f"{key}: {value}")
+
+    print_negative_impacts(impacts)
+
+    print("\nRecommendations:")
+    print("----------------")
+    print("These are general outlines meant to guide you toward actions that may help your credit based on what is affecting your profile the most.\n")
+
+    if recommendations:
+        for recommendation in recommendations:
+            print(f"- {recommendation}")
+
+    if threshold_recommendations:
+        for _, recommendation in threshold_recommendations:
+            print(f"- {recommendation}")
+
+    if not recommendations and not threshold_recommendations:
+        print("- No major problem areas were detected. Keep maintaining responsible credit habits.")
+
 
 if __name__ == "__main__":
     main()
