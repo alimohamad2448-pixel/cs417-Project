@@ -46,6 +46,46 @@ def get_integer(prompt: str, minimum: int, maximum: int) -> int:
         return number
 
 
+def get_choice(prompt: str, choices: dict[str, str], key: str) -> str:
+
+    while True:
+
+        print(prompt)
+
+        for k, value in choices.items():
+
+            print(f"{k}. {value}")
+
+        answer = input("Choose an option: ")
+
+        if answer in choices:
+
+            if choices[answer] == "explain this":
+
+                if key == "credit_history":
+
+                    print("\nCredit history is the length of time from your first opened credit line (like a bank account, a credit card, a loan etc.) to your name, to the present day.\n Longer credit history shows to financial institutions (banks, loaning agencies, etc.) that you are experienced with finances, or at least have had access to financial tools and resources for prolonged periods of time.\n Very short credit history can be seen as risky, as you are seen as inexperienced.\n")
+
+                elif key == "has_debt":
+
+                    print("\nDebt in this case is any loan or financial debt that you owe to an institution or person that's recorded or officially documented by a financial institution.\n Student loans, auto loans, and more are examples of such, since you’re effectively borrowing money from an institution that has already paid for what you are in debt for on your behalf.\n Loans can increase your credit score and history when paid on time consistently and for long periods of time. But can hinder you if they present large sums of debt or have delinquent payments.\n")
+
+                elif key == "utilization":
+
+                    print("\nUtilization refers to the percentage of your credit limit you use every month, as reported when your statement (monthly recap of your spending and usage from the financial institution your card is from that gets sent to you and to applicable credit bureaus) closes for the month on your credit card.\n It is always scored out of 100%. The lower your utilization, the better.\n")
+
+                elif key == "missed_payments":
+
+                    print("\nA missed payment is one of the biggest negative marks to your credit score, reputation and perceived risk. A missed payment is any delinquent payment that is officially reported by a financial institution")
+
+                continue
+
+            return choices[answer]
+
+        print("Invalid choice. Please try again.\n")
+
+
+
 def ask_node(node: QuestionNode) -> int | str:
     if node.question_type == "integer":
         return get_integer(node.prompt, node.minimum, node.maximum)
@@ -168,3 +208,23 @@ def build_tree() -> QuestionNode:
         minimum=1,
         maximum=100000000,
     )
+
+
+
+
+
+    def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], list[str], dict[str, dict[str, int]]]:
+
+    scores = {
+        "risk_level": 0,
+        "borrowing_power": 0,
+        "credit_reputation": 0,
+        "credit_portfolio": 0,
+    }
+
+    impacts = {
+        "risk_level": {},
+        "borrowing_power": {},
+        "credit_reputation": {},
+        "credit_portfolio": {},
+    }
