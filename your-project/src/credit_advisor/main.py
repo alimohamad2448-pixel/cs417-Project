@@ -64,19 +64,19 @@ def get_choice(prompt: str, choices: dict[str, str], key: str) -> str:
 
                 if key == "credit_history":
 
-                    print("\nCredit history is the length of time from your first opened credit line (like a bank account, a credit card, a loan etc.) to your name, to the present day.\n Longer credit history shows to financial institutions (banks, loaning agencies, etc.) that you are experienced with finances, or at least have had access to financial tools and resources for prolonged periods of time.\n Very short credit history can be seen as risky, as you are seen as inexperienced.\n")
+                    print("\nCredit history is the length of time from your first opened credit line (like a bank account, a credit card, a loan etc.) to your name, to the present day.\nLonger credit history shows to financial institutions (banks, loaning agencies, etc.) that you are experienced with finances,\nor at least have had access to financial tools and resources for prolonged periods of time.\nVery short credit history can be seen as risky, as you are seen as inexperienced.\n")
 
                 elif key == "has_debt":
 
-                    print("\nDebt in this case is any loan or financial debt that you owe to an institution or person that's recorded or officially documented by a financial institution.\n Student loans, auto loans, and more are examples of such, since you’re effectively borrowing money from an institution that has already paid for what you are in debt for on your behalf.\n Loans can increase your credit score and history when paid on time consistently and for long periods of time. But can hinder you if they present large sums of debt or have delinquent payments.\n")
+                    print("\nDebt in this case is any loan or financial debt that you owe to an institution or person that's recorded or officially documented by a financial institution.\nStudent loans, auto loans, and more are examples of such, since youre effectively borrowing money from an institution that has already paid for what you are in debt for on your behalf.\nLoans can increase your credit score and history when paid on time consistently and for long periods of time. But can hinder you if they present large sums of debt or have delinquent payments.\n")
 
                 elif key == "utilization":
 
-                    print("\nUtilization refers to the percentage of your credit limit you use every month, as reported when your statement (monthly recap of your spending and usage from the financial institution your card is from that gets sent to you and to applicable credit bureaus) closes for the month on your credit card.\n It is always scored out of 100%. The lower your utilization, the better.\n")
+                    print("\nUtilization refers to the percentage of your credit limit you use every month, as reported when your statement \n(monthly recap of your spending and usage from the financial institution your card is from that gets sent to you and to applicable credit bureaus) closes for the month on your credit card.\nIt is always scored out of 100%. The lower your utilization, the better.\n")
 
                 elif key == "missed_payments":
 
-                    print("\nA missed payment is one of the biggest negative marks to your credit score, reputation and perceived risk. A missed payment is any delinquent payment that is officially reported by a financial institution")
+                    print("\nA missed payment is one of the biggest negative marks to your credit score, reputation and perceived risk.\n3A missed payment is any delinquent payment that is officially reported by a financial institution")
 
                 continue
 
@@ -279,6 +279,199 @@ def traverse_tree(root: QuestionNode) -> dict[str, object]:
 
 
 
+def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], list[str], dict[str, dict[str, int]]]:
+
+    scores = {
+        "risk_level": 0,
+        "borrowing_power": 0,
+        "credit_reputation": 0,
+        "credit_portfolio": 0,
+    }
+
+    impacts = {
+        "risk_level": {},
+        "borrowing_power": {},
+        "credit_reputation": {},
+        "credit_portfolio": {},
+    }
+
+    def add_score(category: str, amount: int, question_key: str) -> None:
+
+        scores[category] += amount
+        impacts[category][question_key] = impacts[category].get(question_key, 0) + amount
+
+    recommendations = []
+
+    credit_score = int(responses["credit_score"])
+
+    if credit_score < 600:
+        add_score("borrowing_power", -1, "credit_score")
+        add_score("credit_reputation", -2, "credit_score")
+        add_score("risk_level", 5, "credit_score")
+    elif credit_score < 650:
+        add_score("borrowing_power", 0, "credit_score")
+        add_score("credit_reputation", 0, "credit_score")
+        add_score("risk_level", 3, "credit_score")
+    elif credit_score < 700:
+        add_score("borrowing_power", 1, "credit_score")
+        add_score("credit_reputation", 2, "credit_score")
+        add_score("risk_level", 1, "credit_score")
+    elif credit_score < 750:
+        add_score("borrowing_power", 4, "credit_score")
+        add_score("credit_reputation", 4, "credit_score")
+        add_score("risk_level", 0, "credit_score")
+    elif credit_score < 800:
+        add_score("borrowing_power", 5, "credit_score")
+        add_score("credit_reputation", 5, "credit_score")
+        add_score("risk_level", 0, "credit_score")
+    else:
+        add_score("borrowing_power", 6, "credit_score")
+        add_score("credit_reputation", 6, "credit_score")
+        add_score("risk_level", 0, "credit_score")
+
+    credit_history = str(responses["credit_history"])
+
+    if credit_history == "0-2 years":
+        add_score("risk_level", 5, "credit_history")
+        add_score("credit_reputation", 0, "credit_history")
+        add_score("borrowing_power", -2, "credit_history")
+    elif credit_history == "3-6 years":
+        add_score("risk_level", 2, "credit_history")
+        add_score("credit_reputation", 2, "credit_history")
+        add_score("borrowing_power", 0, "credit_history")
+    elif credit_history == "7-11 years":
+        add_score("risk_level", 0, "credit_history")
+        add_score("credit_reputation", 4, "credit_history")
+        add_score("borrowing_power", 1, "credit_history")
+    elif credit_history == "12+ years":
+        add_score("risk_level", 0, "credit_history")
+        add_score("credit_reputation", 6, "credit_history")
+        add_score("borrowing_power", 2, "credit_history")
+
+    has_credit_card = str(responses["has_credit_card"])
+
+    if has_credit_card == "no":
+        add_score("credit_portfolio", 0, "has_credit_card")
+
+        if credit_score >= 650:
+            recommendations.append("Consider getting a credit card to start building a stronger credit profile.")
+        else:
+            recommendations.append("Consider starting with a secured credit card to build credit safely.")
+
+    if has_credit_card == "yes":
+        credit_card_count = int(responses["credit_card_count"])
+
+        if credit_card_count == 1:
+            add_score("credit_portfolio", 1, "credit_card_count")
+        elif 2 <= credit_card_count <= 3:
+            add_score("credit_portfolio", 2, "credit_card_count")
+        elif 4 <= credit_card_count <= 6:
+            add_score("credit_portfolio", 3, "credit_card_count")
+        elif 7 <= credit_card_count <= 9:
+            add_score("credit_portfolio", 4, "credit_card_count")
+        else:
+            add_score("credit_portfolio", 5, "credit_card_count")
+
+        utilization = str(responses["utilization"])
+
+        if utilization == "0-3%":
+            add_score("risk_level", 0, "utilization")
+        elif utilization == "4-10%":
+            add_score("risk_level", 2, "utilization")
+        elif utilization == "11-20%":
+            add_score("risk_level", 4, "utilization")
+            recommendations.append("Lower credit card utilization monthly to stabilize your credit and lower your risk profile")
+        elif utilization == "Over 20%":
+            add_score("risk_level", 7, "utilization")
+            recommendations.append("Lower credit card utilization monthly to stabilize your credit and lower your risk profile")
+
+    missed_payments = str(responses["missed_payments"])
+
+    if missed_payments == "no":
+        add_score("credit_reputation", 5, "missed_payments")
+
+    elif missed_payments == "yes":
+        add_score("credit_reputation", 0, "missed_payments")
+
+        missed_payment_count = int(responses["missed_payment_count"])
+
+        if missed_payment_count == 1:
+            add_score("risk_level", 2, "missed_payment_count")
+            add_score("credit_reputation", -1, "missed_payment_count")
+        elif missed_payment_count == 2:
+            add_score("risk_level", 3, "missed_payment_count")
+            add_score("credit_reputation", -3, "missed_payment_count")
+        elif missed_payment_count == 3:
+            add_score("risk_level", 4, "missed_payment_count")
+            add_score("credit_reputation", -4, "missed_payment_count")
+        elif 4 <= missed_payment_count <= 6:
+            add_score("risk_level", 5, "missed_payment_count")
+            add_score("credit_reputation", -5, "missed_payment_count")
+        elif 7 <= missed_payment_count <= 9:
+            add_score("risk_level", 7, "missed_payment_count")
+            add_score("credit_reputation", -7, "missed_payment_count")
+        else:
+            add_score("risk_level", 9, "missed_payment_count")
+            add_score("credit_reputation", -9, "missed_payment_count")
+
+    has_debt = str(responses["has_debt"])
+
+    if has_debt == "yes":
+        add_score("credit_portfolio", 0, "has_debt")
+
+        active_balances = int(responses["active_balances"])
+
+        if active_balances == 1:
+            add_score("credit_portfolio", 1, "active_balances")
+        elif active_balances == 2:
+            add_score("credit_portfolio", 3, "active_balances")
+        elif active_balances == 3:
+            add_score("credit_portfolio", 5, "active_balances")
+            add_score("risk_level", 1, "active_balances")
+        elif active_balances == 4:
+            add_score("credit_portfolio", 6, "active_balances")
+            add_score("risk_level", 2, "active_balances")
+        else:
+            add_score("credit_portfolio", 7, "active_balances")
+            add_score("risk_level", 4, "active_balances")
+
+        debt_type = str(responses["debt_type"])
+
+        if debt_type == "Credit card debt":
+            add_score("risk_level", 7, "debt_type")
+            recommendations.append("Focus on paying off credit card debt as one of your main priorities.")
+        elif debt_type == "Personal loan":
+            add_score("risk_level", 3, "debt_type")
+
+        total_debt = int(responses["total_debt"])
+
+        if 1 <= total_debt <= 10_000:
+            add_score("borrowing_power", -1, "total_debt")
+            add_score("risk_level", 1, "total_debt")
+        elif 10_001 <= total_debt <= 50_000:
+            add_score("borrowing_power", -3, "total_debt")
+            add_score("risk_level", 3, "total_debt")
+        elif 50_001 <= total_debt <= 100_000:
+            add_score("borrowing_power", -4, "total_debt")
+            add_score("risk_level", 4, "total_debt")
+            recommendations.append("If your credit improves over time, consider researching refinancing options for applicable loans.")
+        elif 100_001 <= total_debt <= 250_000:
+            add_score("borrowing_power", -6, "total_debt")
+            add_score("risk_level", 6, "total_debt")
+            recommendations.append("If your credit improves over time, consider researching refinancing options for applicable loans.")
+        else:
+            add_score("borrowing_power", -8, "total_debt")
+            add_score("risk_level", 8, "total_debt")
+            recommendations.append("If your credit improves over time, consider researching refinancing options for applicable loans.")
+
+    else:
+        add_score("credit_portfolio", 0, "has_debt")
+
+    return scores, recommendations, impacts
+
+
+
+
 
 def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], list[str], dict[str, dict[str, int]]]:
 
@@ -306,8 +499,6 @@ def main() -> None:
     root = build_tree()
     responses = traverse_tree(root)
 
-
 if __name__ == "__main__":
     main()
 
-    
