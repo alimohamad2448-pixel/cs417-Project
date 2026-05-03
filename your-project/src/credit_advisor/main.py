@@ -1,30 +1,25 @@
+"""Credit Path Advisor.
 
-def main() -> None:
+A command-line questionnaire that collects credit-related information
 
-    print("Credit Path Advisor")
+and stores the user's answers for later recommendation logic.
 
-    print("-------------------")
+"""
 
-    print("This tool gives general credit-building guidance based on your answers.")
-
-    print()
-
-    credit_score = input("Enter your credit score range (poor/fair/good/excellent): ")
-
-    utilization = input("Enter your utilization range (low/moderate/high): ")
-
-    credit_history = input("Enter your credit history (none/limited/moderate/long): ")
-
-    print()
-
-    print("Summary of your answers:")
-
-    print(f"Credit score range: {credit_score}")
-
-    print(f"Utilization: {utilization}")
-
-    print(f"Credit history: {credit_history}")
-
-if __name__ == "__main__":
-
-    main()
+class QuestionNode:
+    def __init__(
+        self,
+        key: str,
+        prompt: str,
+        question_type: str,
+        choices: dict[str, str] | None = None,
+        minimum: int | None = None,
+        maximum: int | None = None,
+    ):
+        self.key = key
+        self.prompt = prompt
+        self.question_type = question_type
+        self.choices = choices
+        self.minimum = minimum
+        self.maximum = maximum
+        self.children = {}
