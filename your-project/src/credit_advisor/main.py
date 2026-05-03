@@ -210,10 +210,77 @@ def build_tree() -> QuestionNode:
     )
 
 
+    credit_score.add_child("default", credit_history)
+
+    credit_history.add_child("0-2 years", has_credit_card)
+    credit_history.add_child("3-6 years", has_credit_card)
+    credit_history.add_child("7-11 years", has_credit_card)
+    credit_history.add_child("12+ years", has_credit_card)
+
+    has_credit_card.add_child("yes", credit_card_count)
+    has_credit_card.add_child("no", missed_payments)
+
+    credit_card_count.add_child("default", utilization)
+
+    utilization.add_child("0-3%", missed_payments)
+    utilization.add_child("4-10%", missed_payments)
+    utilization.add_child("11-20%", missed_payments)
+    utilization.add_child("Over 20%", missed_payments)
+
+    missed_payments.add_child("yes", missed_payment_count)
+    missed_payments.add_child("no", has_debt)
+
+    missed_payment_count.add_child("default", has_debt)
+
+    has_debt.add_child("yes", active_balances)
+    has_debt.add_child("no", None)
+
+    active_balances.add_child("default", debt_type)
+
+    debt_type.add_child("Auto loan", total_debt)
+    debt_type.add_child("Home loan", total_debt)
+    debt_type.add_child("Personal loan", total_debt)
+    debt_type.add_child("Student loans", total_debt)
+    debt_type.add_child("Credit card debt", total_debt)
+    debt_type.add_child("Multiple types", total_debt)
+
+    total_debt.add_child("default", None)
+
+    return credit_score
 
 
 
-    def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], list[str], dict[str, dict[str, int]]]:
+def traverse_tree(root: QuestionNode) -> dict[str, object]:
+    responses: dict[str, object] = {}
+    current_node = root
+
+    while current_node is not None:
+        answer = ask_node(current_node)
+        responses[current_node.key] = answer
+
+        if answer in current_node.children:
+            current_node = current_node.children[answer]
+        else:
+            current_node = current_node.children.get("default")
+
+    if responses.get("has_credit_card") == "no":
+        responses["credit_card_count"] = 0
+        responses["utilization"] = "none"
+
+    if responses.get("missed_payments") == "no":
+        responses["missed_payment_count"] = 0
+
+    if responses.get("has_debt") == "no":
+        responses["active_balances"] = 0
+        responses["debt_type"] = "none"
+        responses["total_debt"] = 0
+
+    return responses
+
+
+
+
+def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], list[str], dict[str, dict[str, int]]]:
 
     scores = {
         "risk_level": 0,
@@ -228,3 +295,6 @@ def build_tree() -> QuestionNode:
         "credit_reputation": {},
         "credit_portfolio": {},
     }
+
+
+
