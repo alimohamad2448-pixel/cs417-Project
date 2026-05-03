@@ -189,7 +189,7 @@ def build_tree() -> QuestionNode:
 
     debt_type = QuestionNode(
         "debt_type",
-        "\nWhat type of loan/debt best describes your situation?",
+        "\nWhat type of loan/debt constitutes the most of your debt? Accounting for interest",
         "choice",
         choices={
             "1": "Auto loan",
@@ -297,4 +297,17 @@ def calculate_scores( responses: dict[str, object]) -> tuple[dict[str, int], lis
     }
 
 
+def main() -> None:
+    print("Credit Path Advisor")
+    print("-------------------")
+    print("This tool gives general credit guidance based on your answers.")
+    print()
 
+    root = build_tree()
+    responses = traverse_tree(root)
+
+
+if __name__ == "__main__":
+    main()
+
+    
